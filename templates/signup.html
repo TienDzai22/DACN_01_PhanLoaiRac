@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<section class="auth-pro-section">
+    <div class="auth-bg-orb auth-bg-orb-1"></div>
+    <div class="auth-bg-orb auth-bg-orb-2"></div>
+
+    <div class="container auth-pro-container">
+        <div class="row g-0 justify-content-center align-items-stretch auth-pro-wrapper">
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="auth-visual-panel h-100">
+                    <div class="auth-brand-pill">
+                        <i class="fas fa-leaf"></i>
+                        Cleaner Future
+                    </div>
+                    <h1>Create your account and start detecting waste smarter.</h1>
+                    <p>
+                        Join the system to upload images, classify waste, save detection
+                        results, and support smarter recycling decisions.
+                    </p>
+                    <div class="auth-feature-list">
+                        <div><i class="fas fa-check-circle"></i> Image and realtime camera detection</div>
+                        <div><i class="fas fa-check-circle"></i> Personal detection history</div>
+                        <div><i class="fas fa-check-circle"></i> Clean and responsive interface</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5 col-md-8">
+                <div class="auth-form-panel">
+                    <div class="auth-mobile-brand d-lg-none">
+                        <i class="fas fa-recycle"></i>
+                        <span>Smart Waste AI</span>
+                    </div>
+
+                    <div class="auth-title-block">
+                        <span class="auth-eyebrow">Register</span>
+                        <h2>Create account</h2>
+                        <p>Fill in your information to start using the platform.</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('signup') }}" class="auth-modern-form">
+                        <div class="auth-input-group">
+                            <label for="full_name">Full name</label>
+                            <div class="auth-input-wrap">
+                                <i class="fas fa-user"></i>
+                                <input type="text" id="full_name" name="full_name" placeholder="Enter your full name" autocomplete="name" required>
+                            </div>
+                        </div>
+
+                        <div class="auth-input-group">
+                            <label for="email">Email address</label>
+                            <div class="auth-input-wrap">
+                                <i class="fas fa-envelope"></i>
+                                <input type="email" id="email" name="email" placeholder="name@example.com" autocomplete="email" required>
+                            </div>
+                        </div>
+
+                        <div class="auth-input-group">
+                            <label for="password">Password</label>
+                            <div class="auth-input-wrap">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" id="password" name="password" placeholder="Minimum 6 characters" autocomplete="new-password" required>
+                                <button class="auth-password-toggle" type="button" onclick="togglePassword('password', 'togglePasswordIcon')" aria-label="Show or hide password">
+                                    <i class="fas fa-eye" id="togglePasswordIcon"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="auth-input-group">
+                            <label for="confirm_password">Confirm password</label>
+                            <div class="auth-input-wrap">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" id="confirm_password" name="confirm_password" placeholder="Re-enter your password" autocomplete="new-password" required>
+                                <button class="auth-password-toggle" type="button" onclick="togglePassword('confirm_password', 'toggleConfirmIcon')" aria-label="Show or hide confirm password">
+                                    <i class="fas fa-eye" id="toggleConfirmIcon"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <label class="auth-check auth-terms">
+                            <input type="checkbox" id="terms" required>
+                            <span>I agree to the <a href="#">Terms of Service</a></span>
+                        </label>
+
+                        <button type="submit" class="auth-submit-btn">
+                            <span>Create account</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </form>
+
+                    <p class="auth-switch-text">
+                        Already have an account?
+                        <a href="{{ url_for('login') }}">Login</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function togglePassword(inputId, iconId) {
+        const password = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        const isHidden = password.type === 'password';
+        password.type = isHidden ? 'text' : 'password';
+        icon.classList.toggle('fa-eye', !isHidden);
+        icon.classList.toggle('fa-eye-slash', isHidden);
+    }
+</script>
+{% endblock %}

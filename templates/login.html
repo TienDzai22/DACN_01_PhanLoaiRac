@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<section class="auth-pro-section">
+    <div class="auth-bg-orb auth-bg-orb-1"></div>
+    <div class="auth-bg-orb auth-bg-orb-2"></div>
+
+    <div class="container auth-pro-container">
+        <div class="row g-0 justify-content-center align-items-stretch auth-pro-wrapper">
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="auth-visual-panel h-100">
+                    <div class="auth-brand-pill">
+                        <i class="fas fa-recycle"></i>
+                        Smart Waste AI
+                    </div>
+                    <h1>Welcome back to your intelligent waste detection system.</h1>
+                    <p>
+                        Upload images, classify garbage with AI, track detection history,
+                        and manage system data from one clean dashboard.
+                    </p>
+                    <div class="auth-feature-list">
+                        <div><i class="fas fa-check-circle"></i> EfficientNetB0 image classification</div>
+                        <div><i class="fas fa-check-circle"></i> Admin analytics dashboard</div>
+                        <div><i class="fas fa-check-circle"></i> Secure account management</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5 col-md-8">
+                <div class="auth-form-panel">
+                    <div class="auth-mobile-brand d-lg-none">
+                        <i class="fas fa-recycle"></i>
+                        <span>Smart Waste AI</span>
+                    </div>
+
+                    <div class="auth-title-block">
+                        <span class="auth-eyebrow">Smart Waste Login</span>
+                        <h2>Sign in to continue</h2>
+                        <p>Đăng nhập một lần: tài khoản user sẽ vào trang nhận diện, tài khoản admin sẽ vào trang quản trị.</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('login') }}" class="auth-modern-form">
+                        <div class="auth-input-group">
+                            <label for="email">Email address</label>
+                            <div class="auth-input-wrap">
+                                <i class="fas fa-envelope"></i>
+                                <input type="email" id="email" name="email" placeholder="admin@smartwaste.com" autocomplete="email" required>
+                            </div>
+                        </div>
+
+                        <div class="auth-input-group">
+                            <label for="password">Password</label>
+                            <div class="auth-input-wrap">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                                <button class="auth-password-toggle" type="button" onclick="togglePassword('password', 'toggleIcon')" aria-label="Show or hide password">
+                                    <i class="fas fa-eye" id="toggleIcon"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="auth-row-between">
+                            <label class="auth-check">
+                                <input type="checkbox" id="remember" name="remember">
+                                <span>Remember me</span>
+                            </label>
+                            <span class="auth-help-text">Demo admin available</span>
+                        </div>
+
+                        <button type="submit" class="auth-submit-btn">
+                            <span>Login</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </form>
+
+                    <div class="auth-demo-box">
+                        <div>
+                            <strong>Admin demo</strong>
+                            <span>admin@smartwaste.com / admin123</span>
+                        </div>
+                        <i class="fas fa-shield-halved"></i>
+                    </div>
+
+                    <p class="auth-switch-text">
+                        Don't have an account?
+                        <a href="{{ url_for('signup') }}">Create account</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function togglePassword(inputId, iconId) {
+        const password = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        const isHidden = password.type === 'password';
+        password.type = isHidden ? 'text' : 'password';
+        icon.classList.toggle('fa-eye', !isHidden);
+        icon.classList.toggle('fa-eye-slash', isHidden);
+    }
+</script>
+{% endblock %}

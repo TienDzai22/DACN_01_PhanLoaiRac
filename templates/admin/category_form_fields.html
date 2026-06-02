@@ -1,0 +1,76 @@
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label">Class Key</label>
+        <input type="text" class="form-control" name="class_key" value="{{ c.class_key or '' }}"
+            placeholder="plastic, paper, battery..." required>
+        <div class="form-text">
+            Phải trùng tên class của dataset/model.
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Display Name</label>
+        <input type="text" class="form-control" name="name" value="{{ c.name or '' }}" placeholder="Plastic" required>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" name="description" rows="2"
+            placeholder="Mô tả loại rác">{{ c.description or '' }}</textarea>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Waste Type</label>
+        <input type="text" class="form-control" name="waste_type" value="{{ c.waste_type or '' }}"
+            placeholder="Rác nhựa, Rác giấy, Rác nguy hại...">
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Suggested Bin</label>
+        <input type="text" class="form-control" name="waste_bin" value="{{ c.waste_bin or '' }}"
+            placeholder="Thùng tái chế, thùng rác hữu cơ...">
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Bin Color</label>
+        <input type="text" class="form-control" name="bin_color" value="{{ c.bin_color or '' }}"
+            placeholder="Vàng, Đỏ, Xanh lá...">
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Recyclable</label>
+        <select class="form-select" name="is_recyclable">
+            <option value="1" {% if c.is_recyclable %}selected{% endif %}>Có thể tái chế</option>
+            <option value="0" {% if not c.is_recyclable %}selected{% endif %}>Không tái chế</option>
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Risk Level</label>
+        <select class="form-select" name="risk_level">
+            <option value="Thấp" {% if c.risk_level=='Thấp' or not c.risk_level %}selected{% endif %}>Thấp</option>
+            <option value="Trung bình" {% if c.risk_level=='Trung bình' %}selected{% endif %}>Trung bình</option>
+            <option value="Cao" {% if c.risk_level=='Cao' %}selected{% endif %}>Cao</option>
+        </select>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Recycle Guide</label>
+        <textarea class="form-control" name="recycle_guide" rows="2"
+            placeholder="Hướng dẫn tái chế">{{ c.recycle_guide or '' }}</textarea>
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Recommendation</label>
+        <textarea class="form-control" name="recommendation" rows="3"
+            placeholder="Khuyến nghị xử lý">{{ c.recommendation or '' }}</textarea>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Status</label>
+        <select class="form-select" name="is_active">
+            <option value="1" {% if c.is_active or c=={} %}selected{% endif %}>Active</option>
+            <option value="0" {% if c.is_active==0 %}selected{% endif %}>Inactive</option>
+        </select>
+    </div>
+</div>

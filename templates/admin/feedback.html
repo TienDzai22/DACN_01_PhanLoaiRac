@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Feedback Management - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container-fluid">
+        <div class="row">
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="sidebar-brand mb-3">
+                        <i class="fas fa-recycle me-2"></i>
+                        <span>Smart Waste</span>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_users') }}"><i class="fas fa-users me-2"></i>Users</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_detections') }}"><i class="fas fa-list me-2"></i>All Detections</a></li>
+                    </ul>
+                </div>
+            </nav>
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2"><i class="fas fa-comments me-2"></i>User Feedback</h1>
+                    <span class="badge bg-primary fs-6">Total: {{ feedbacks|length }}</span>
+                </div>
+
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Feedback giúp cải thiện AI</h5>
+                        <small class="text-muted">Admin dùng dữ liệu này để biết nhãn AI nào hay bị sai</small>
+                    </div>
+                    <div class="card-body">
+                        {% if feedbacks %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Detection</th>
+                                        <th>AI Label</th>
+                                        <th>Correct Label</th>
+                                        <th>Status</th>
+                                        <th>Message</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for fb in feedbacks %}
+                                    <tr>
+                                        <td>{{ fb.user_name }}</td>
+                                        <td>
+                                            {% if fb.detection_id %}
+                                            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('result', id=fb.detection_id) }}">#{{ fb.detection_id }}</a>
+                                            {% else %}
+                                            N/A
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ fb.predicted_label or 'N/A' }}</td>
+                                        <td>{{ fb.correct_label or 'N/A' }}</td>
+                                        <td>
+                                            {% if fb.is_correct %}
+                                            <span class="badge bg-success">Đúng</span>
+                                            {% else %}
+                                            <span class="badge bg-danger">Sai</span>
+                                            {% endif %}
+                                        </td>
+                                        <td style="max-width: 320px; white-space: normal;">{{ fb.message or '-' }}</td>
+                                        <td>{{ fb.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">Chưa có feedback nào từ người dùng.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}

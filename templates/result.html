@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Detection Result - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container-fluid">
+        <div class="row">
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="sidebar-brand mb-3">
+                        <i class="fas fa-recycle me-2"></i>
+                        <span>Smart Waste</span>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('detect_image') }}"><i class="fas fa-image me-2"></i>Detect Image</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('stream') }}"><i class="fas fa-camera me-2"></i>Realtime Camera</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}"><i class="fas fa-history me-2"></i>History</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}"><i class="fas fa-user me-2"></i>Profile</a></li>
+                    </ul>
+                </div>
+            </nav>
+
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div class="result-hero mt-3 mb-4">
+                    <div>
+                        <div class="result-kicker"><i class="fas fa-sparkles me-2"></i>AI Waste Classification</div>
+                        <h1 class="result-title mb-2">Kết quả nhận diện & phân loại rác</h1>
+                        <p class="result-subtitle mb-0">AI phân loại ảnh bằng EfficientNetB0, sau đó hệ thống đề xuất loại rác, màu thùng, mức độ rủi ro và hướng dẫn xử lý.</p>
+                    </div>
+                    <div class="result-actions">
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-light"><i class="fas fa-arrow-left me-1"></i>Dashboard</a>
+                        <a href="{{ url_for('result_pdf', id=detection.id) }}" class="btn btn-warning"><i class="fas fa-file-pdf me-1"></i>Xuất PDF</a>
+                        <a href="{{ url_for('history') }}" class="btn btn-outline-light"><i class="fas fa-history me-1"></i>History</a>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-xl-8">
+                        <div class="card modern-card media-card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><i class="fas fa-crosshairs me-2 text-primary"></i>Detected Result</h5>
+                                <span class="badge bg-{% if detection.input_type in ['image', 'webcam'] %}primary{% elif detection.input_type == 'video' %}success{% else %}info{% endif %}">
+                                    {{ detection.input_type | upper }}
+                                </span>
+                            </div>
+                            <div class="card-body text-center">
+                                {% if detection.input_type == 'image' %}
+                                <img src="{{ url_for('output_file', filename=detection.result_file) }}" class="img-fluid rounded-4 shadow-sm result-media" alt="Detection Result">
+                                {% elif detection.input_type == 'video' %}
+                                <video class="img-fluid rounded-4 shadow-sm result-media" controls>
+                                    <source src="{{ url_for('output_file', filename=detection.result_file) }}" type="video/mp4">
+                                    Your browser does not support the video tag.
+                                </video>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-4">
+                        <div class="classification-card mb-4 {% if detection.risk_level == 'Cao' %}risk-high{% elif detection.is_recyclable %}risk-recycle{% else %}risk-normal{% endif %}">
+                            <div class="classification-icon">
+                                {% if detection.risk_level == 'Cao' %}⚠️{% elif detection.is_recyclable %}♻️{% elif detection.waste_type == 'Rác hữu cơ' %}🍃{% else %}🗑️{% endif %}
+                            </div>
+                            <div class="classification-content">
+                                <span class="classification-label">Loại rác đề xuất</span>
+                                <h3>{{ detection.waste_type or 'Chưa xác định' }}</h3>
+                                <p>{{ detection.summary_text or 'Hệ thống chưa có đủ dữ liệu để đưa ra nhận xét.' }}</p>
+                            </div>
+                        </div>
+
+                        {% if detection.risk_level == 'Cao' %}
+                        <div class="alert alert-danger rounded-4 shadow-sm mb-4">
+                            <div class="d-flex gap-3">
+                                <i class="fas fa-triangle-exclamation fa-2x mt-1"></i>
+                                <div>
+                                    <h5 class="mb-1">Cảnh báo rác nguy hại</h5>
+                                    <p class="mb-0">Không bỏ chung với rác sinh hoạt. Hãy đóng gói riêng và đưa đến điểm thu gom chuyên dụng.</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <div class="mini-metric">
+                                    <span>Vật thể</span>
+                                    <strong>{{ detection.total_objects }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="mini-metric">
+                                    <span>Tin cậy</span>
+                                    <strong>{{ detection.confidence or 0 }}%</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card modern-card mb-4">
+                            <div class="card-header"><h5 class="mb-0"><i class="fas fa-trash-can me-2 text-success"></i>Hướng dẫn bỏ rác</h5></div>
+                            <div class="card-body">
+                                <div class="disposal-row">
+                                    <div class="disposal-icon"><i class="fas fa-dumpster"></i></div>
+                                    <div>
+                                        <span>Thùng đề xuất</span>
+                                        <strong>{{ detection.waste_bin or 'Thùng rác vô cơ' }}</strong>
+                                    </div>
+                                </div>
+                                <div class="disposal-row">
+                                    <div class="disposal-icon"><i class="fas fa-palette"></i></div>
+                                    <div>
+                                        <span>Màu thùng</span>
+                                        <strong>{{ detection.bin_color or 'Trắng/Xám' }}</strong>
+                                    </div>
+                                </div>
+                                <div class="disposal-row">
+                                    <div class="disposal-icon"><i class="fas fa-recycle"></i></div>
+                                    <div>
+                                        <span>Tái chế</span>
+                                        <strong>{% if detection.is_recyclable %}Có thể tái chế{% else %}Không nên tái chế{% endif %}</strong>
+                                    </div>
+                                </div>
+                                <div class="recommendation-box mt-3">
+                                    <i class="fas fa-lightbulb me-2"></i>{{ detection.recommendation or 'Hãy kiểm tra lại vật phẩm trước khi bỏ rác.' }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card modern-card">
+                            <div class="card-header"><h5 class="mb-0"><i class="fas fa-info-circle me-2 text-primary"></i>Thông tin kỹ thuật</h5></div>
+                            <div class="card-body">
+                                <ul class="list-group list-group-flush clean-list">
+                                    <li class="list-group-item d-flex justify-content-between"><span>Nhãn chính</span><strong>{{ detection.detected_label or 'N/A' }}</strong></li>
+                                    <li class="list-group-item d-flex justify-content-between"><span>Mức rủi ro</span><strong>{{ detection.risk_level or 'Thấp' }}</strong></li>
+                                    <li class="list-group-item d-flex justify-content-between"><span>Detection ID</span><strong>#{{ detection.id }}</strong></li>
+                                    <li class="list-group-item d-flex justify-content-between"><span>Thời gian</span><strong>{{ detection.created_at.strftime('%Y-%m-%d %H:%M') }}</strong></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mt-1">
+                    <div class="col-xl-8">
+                        <div class="card modern-card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><i class="fas fa-list-check me-2 text-success"></i>Danh sách vật thể đã phát hiện</h5>
+                                <span class="badge bg-light text-dark">{{ detected_items|length }} item(s)</span>
+                            </div>
+                            <div class="card-body">
+                                {% if detected_items %}
+                                <div class="table-responsive">
+                                    <table class="table align-middle modern-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Object</th>
+                                                <th>Loại rác</th>
+                                                <th>Thùng</th>
+                                                <th>Confidence</th>
+                                                <th>Tái chế</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in detected_items %}
+                                            <tr>
+                                                <td><strong>{{ item.class_name }}</strong></td>
+                                                <td>{{ item.waste_type }}</td>
+                                                <td><span class="badge bg-warning text-dark">{{ item.bin_color }}</span></td>
+                                                <td>
+                                                    <div class="progress confidence-progress">
+                                                        <div class="progress-bar bg-{% if item.confidence >= 80 %}success{% elif item.confidence >= 50 %}warning{% else %}danger{% endif %}" style="width: {{ item.confidence }}%">{{ item.confidence }}%</div>
+                                                    </div>
+                                                </td>
+                                                <td>{% if item.recyclable %}<span class="badge bg-success">Có</span>{% else %}<span class="badge bg-secondary">Không</span>{% endif %}</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <div class="empty-state py-4">
+                                    <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                                    <h5>Không có vật thể nào được phát hiện</h5>
+                                    <p class="text-muted mb-0">Thử ảnh rõ hơn, đủ sáng hơn hoặc chứa vật thể rác lớn hơn.</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-4">
+                        <div class="card modern-card">
+                            <div class="card-header"><h5 class="mb-0"><i class="fas fa-bolt me-2 text-warning"></i>Actions</h5></div>
+                            <div class="card-body">
+                                <div class="d-grid gap-2">
+                                    <a href="{{ url_for('result_pdf', id=detection.id) }}" class="btn btn-warning"><i class="fas fa-file-pdf me-2"></i>Xuất báo cáo PDF</a>
+                                    {% if detection.input_type in ['image', 'webcam'] %}
+                                    <a href="{{ url_for('output_file', filename=detection.result_file) }}" class="btn btn-success" download><i class="fas fa-download me-2"></i>Download Result Image</a>
+                                    {% endif %}
+                                    <a href="{{ url_for('detect_image') }}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>Detect New Image</a>
+                                </div>
+                                <hr>
+                                <div class="small text-muted">
+                                    <strong>File gốc:</strong> {{ detection.original_file }}<br>
+                                    <strong>File kết quả:</strong> {{ detection.result_file }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card modern-card mt-4">
+                            <div class="card-header"><h5 class="mb-0"><i class="fas fa-message me-2 text-primary"></i>Feedback kết quả AI</h5></div>
+                            <div class="card-body">
+                                <form method="POST" action="{{ url_for('submit_feedback', id=detection.id) }}">
+                                    <label class="form-label fw-semibold">Kết quả này có đúng không?</label>
+                                    <div class="d-flex gap-2 mb-3">
+                                        <input type="radio" class="btn-check" name="is_correct" id="correctYes" value="1" checked>
+                                        <label class="btn btn-outline-success flex-fill" for="correctYes"><i class="fas fa-check me-1"></i>Đúng</label>
+                                        <input type="radio" class="btn-check" name="is_correct" id="correctNo" value="0">
+                                        <label class="btn btn-outline-danger flex-fill" for="correctNo"><i class="fas fa-xmark me-1"></i>Sai</label>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Nhãn đúng nếu AI nhận sai</label>
+                                        <input type="text" name="correct_label" class="form-control" placeholder="Ví dụ: plastic, metal, battery..." value="{{ detection.detected_label or '' }}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Ghi chú</label>
+                                        <textarea name="message" class="form-control" rows="3" placeholder="Mô tả ngắn để admin cải thiện dataset/mô hình"></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-paper-plane me-2"></i>Gửi feedback</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}

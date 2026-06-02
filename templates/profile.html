@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="sidebar-brand mb-3">
+                        <i class="fas fa-recycle me-2"></i>
+                        <span>Smart Waste</span>
+                    </div>
+
+                    <ul class="nav flex-column">
+                        {% if session.get('role') == 'admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Admin Dashboard
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin_users') }}">
+                                    <i class="fas fa-users me-2"></i>Users
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin_detections') }}">
+                                    <i class="fas fa-list me-2"></i>Detections
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin_feedback') }}">
+                                    <i class="fas fa-comments me-2"></i>Feedback
+                                </a>
+                            </li>
+                        {% else %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('dashboard') }}">
+                                    <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('detect_image') }}">
+                                    <i class="fas fa-image me-2"></i>Detect Image
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('stream') }}">
+                                    <i class="fas fa-camera me-2"></i>Realtime Camera
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('history') }}">
+                                    <i class="fas fa-history me-2"></i>History
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{{ url_for('profile') }}">
+                                <i class="fas fa-user me-2"></i>Profile
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-4 border-bottom">
+                    <h1 class="h2">
+                        <i class="fas fa-user-circle me-2"></i>Profile
+                    </h1>
+
+                    {% if session.get('role') == 'admin' %}
+                        <span class="badge bg-danger fs-6">
+                            <i class="fas fa-shield-alt me-1"></i>Admin Account
+                        </span>
+                    {% else %}
+                        <span class="badge bg-primary fs-6">
+                            <i class="fas fa-user me-1"></i>User Account
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="row g-4">
+                    <!-- Profile Summary -->
+                    <div class="col-lg-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                {% if user.avatar %}
+                                    <img
+                                        src="{{ url_for('uploaded_file', filename=user.avatar) }}"
+                                        alt="Avatar"
+                                        class="rounded-circle mb-3"
+                                        style="width: 150px; height: 150px; object-fit: cover; border: 5px solid #e5e7eb;">
+                                {% else %}
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3"
+                                         style="width: 150px; height: 150px; font-size: 56px; font-weight: 700;">
+                                        {{ (user.full_name or 'U')[0]|upper }}
+                                    </div>
+                                {% endif %}
+
+                                <h4 class="mb-1">{{ user.full_name or 'Unknown' }}</h4>
+                                <p class="text-muted mb-2">{{ user.email or 'N/A' }}</p>
+
+                                {% if user.role == 'admin' %}
+                                    <span class="badge bg-danger mb-3">Administrator</span>
+                                {% else %}
+                                    <span class="badge bg-primary mb-3">User</span>
+                                {% endif %}
+
+                                {% if user.bio %}
+                                    <p class="text-muted small mt-3 mb-0">{{ user.bio }}</p>
+                                {% else %}
+                                    <p class="text-muted small mt-3 mb-0">No bio yet.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Update Form -->
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-pen-to-square me-2"></i>Update Profile
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <form method="POST" action="{{ url_for('profile') }}" enctype="multipart/form-data">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="full_name" class="form-label">Full Name</label>
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                id="full_name"
+                                                name="full_name"
+                                                value="{{ user.full_name or '' }}"
+                                                required>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label for="email" class="form-label">Email</label>
+                                            <input
+                                                type="email"
+                                                class="form-control"
+                                                id="email"
+                                                name="email"
+                                                value="{{ user.email or '' }}"
+                                                required>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label for="phone" class="form-label">Phone</label>
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                id="phone"
+                                                name="phone"
+                                                value="{{ user.phone or '' }}"
+                                                placeholder="Enter phone number">
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label for="avatar" class="form-label">Avatar</label>
+                                            <input
+                                                type="file"
+                                                class="form-control"
+                                                id="avatar"
+                                                name="avatar"
+                                                accept="image/*">
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label for="address" class="form-label">Address</label>
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                id="address"
+                                                name="address"
+                                                value="{{ user.address or '' }}"
+                                                placeholder="Enter address">
+                                        </div>
+
+                                        <div class="col-12">
+                                            <label for="bio" class="form-label">Bio</label>
+                                            <textarea
+                                                class="form-control"
+                                                id="bio"
+                                                name="bio"
+                                                rows="4"
+                                                placeholder="Write something about yourself">{{ user.bio or '' }}</textarea>
+                                        </div>
+
+                                        <div class="col-12 d-flex justify-content-end gap-2">
+                                            {% if session.get('role') == 'admin' %}
+                                                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">
+                                                    Cancel
+                                                </a>
+                                            {% else %}
+                                                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">
+                                                    Cancel
+                                                </a>
+                                            {% endif %}
+
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fas fa-save me-2"></i>Save Changes
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- User Statistics -->
+                        {% if session.get('role') != 'admin' %}
+                            <div class="row g-3 mt-3">
+                                <div class="col-md-4">
+                                    <div class="card text-center">
+                                        <div class="card-body">
+                                            <h4 class="mb-1">{{ total_detections or 0 }}</h4>
+                                            <p class="text-muted mb-0">Total Detections</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="card text-center">
+                                        <div class="card-body">
+                                            <h4 class="mb-1">{{ image_detections or 0 }}</h4>
+                                            <p class="text-muted mb-0">Image</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="card text-center">
+                                        <div class="card-body">
+                                            <h4 class="mb-1">{{ webcam_detections or 0 }}</h4>
+                                            <p class="text-muted mb-0">Realtime</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}

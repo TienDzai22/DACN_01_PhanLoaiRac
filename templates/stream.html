@@ -1,0 +1,911 @@
+{% extends "base.html" %}
+
+{% block title %}Realtime Camera - Smart Waste Classification{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="sidebar-brand mb-3">
+                        <i class="fas fa-recycle me-2"></i>
+                        <span>Smart Waste</span>
+                    </div>
+
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('dashboard') }}">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('detect_image') }}">
+                                <i class="fas fa-image me-2"></i>Detect Image
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{{ url_for('stream') }}">
+                                <i class="fas fa-camera me-2"></i>Realtime Camera
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('history') }}">
+                                <i class="fas fa-history me-2"></i>History
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('profile') }}">
+                                <i class="fas fa-user me-2"></i>Profile
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div
+                    class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">
+                        <i class="fas fa-camera me-2"></i>Realtime Waste Classification
+                    </h1>
+                </div>
+
+                <div class="row">
+                    <!-- Camera Area -->
+                    <div class="col-lg-8">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-video me-2"></i>Live Camera Feed
+                                </h5>
+
+                                <div>
+                                    <button class="btn btn-success" id="startBtn" onclick="startRealtimeCamera()">
+                                        <i class="fas fa-play me-1"></i>Start Camera
+                                    </button>
+
+                                    <button class="btn btn-danger d-none" id="stopBtn" onclick="stopRealtimeCamera()">
+                                        <i class="fas fa-stop me-1"></i>Stop Camera
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="card-body text-center">
+                                <div class="camera-container position-relative">
+                                    <div id="videoWrapper" class="position-relative d-inline-block">
+                                        <video id="cameraFeed" class="img-fluid rounded d-none" autoplay muted
+                                            playsinline style="max-width: 100%; max-height: 520px; background: #000;">
+                                        </video>
+
+                                        <canvas id="detectionCanvas" class="position-absolute top-0 start-0 d-none"
+                                            style="pointer-events: none; z-index: 10;">
+                                        </canvas>
+                                    </div>
+
+                                    <!-- Canvas ẩn dùng để chụp frame gửi về Flask -->
+                                    <canvas id="captureCanvas" class="d-none"></canvas>
+
+                                    <div id="cameraPlaceholder" class="camera-placeholder">
+                                        <i class="fas fa-camera fa-5x text-muted mb-3"></i>
+                                        <h5 class="text-muted">Camera is not active</h5>
+                                        <p class="text-muted">Click "Start Camera" to begin realtime classification</p>
+                                    </div>
+
+                                    <div id="detectionOverlay"
+                                        class="position-absolute bottom-0 start-0 end-0 p-2 bg-dark bg-opacity-75 text-white d-none">
+                                        <span id="detectionResult">No detection yet</span>
+                                    </div>
+                                </div>
+
+                                <!-- Voice Control -->
+                                <div class="mt-3 d-flex justify-content-center gap-2 flex-wrap">
+                                    <button id="toggleVoiceBtn" type="button" class="btn btn-outline-primary">
+                                        <i class="fas fa-volume-up me-2"></i>Bật giọng nói
+                                    </button>
+
+                                    <button id="testVoiceBtn" type="button" class="btn btn-outline-secondary">
+                                        <i class="fas fa-microphone-lines me-2"></i>Test giọng nói
+                                    </button>
+                                </div>
+
+                                <div id="voiceStatus" class="small text-muted mt-2">
+                                    Giọng nói đang tắt. Khi bật, hệ thống sẽ đọc kết quả đã được lưu vào lịch sử.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Result Area -->
+                    <div class="col-lg-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-list-check me-2"></i>Realtime Result
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <strong>Detected Object:</strong>
+                                    <p id="resultLabel" class="text-success mb-0">No object detected</p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <strong>Confidence:</strong>
+                                    <p id="resultConfidence" class="mb-0">0%</p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <strong>Total Objects:</strong>
+                                    <p id="resultTotalObjects" class="mb-0">0</p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <strong>Waste Type:</strong>
+                                    <p id="resultWasteType" class="mb-0">N/A</p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <strong>Suggested Bin:</strong>
+                                    <p id="resultWasteBin" class="mb-0">N/A</p>
+                                </div>
+
+                                <div class="mb-3">
+                                    <strong>Recommendation:</strong>
+                                    <p id="resultRecommendation" class="text-muted small mb-0">
+                                        Put a waste object in front of the camera.
+                                    </p>
+                                </div>
+
+                                <div class="alert alert-info mb-3" id="detectStatus">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Đang chờ camera nhận diện.
+                                </div>
+
+                                <div class="alert alert-success d-none mb-0" id="saveStatus">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    Đã lưu kết quả vào lịch sử
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-volume-up me-2"></i>Voice Assistant
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <p class="text-muted small mb-2">
+                                    Khi bật giọng nói, hệ thống sẽ đọc kết quả sau khi AI nhận diện ổn định và backend
+                                    đã lưu vào lịch sử.
+                                </p>
+
+                                <ul class="list-unstyled mb-0 small">
+                                    <li class="mb-2">
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        Đọc loại rác được phát hiện
+                                    </li>
+                                    <li class="mb-2">
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        Đọc độ tin cậy
+                                    </li>
+                                    <li class="mb-2">
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        Đọc thùng rác đề xuất
+                                    </li>
+                                    <li>
+                                        <i class="fas fa-triangle-exclamation text-danger me-2"></i>
+                                        Cảnh báo riêng nếu là rác nguy hại
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-info-circle me-2"></i>Instructions
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div class="instruction-item">
+                                    <div class="instruction-number">1</div>
+                                    <div class="instruction-text">
+                                        <strong>Start Camera</strong>
+                                        <p class="text-muted small mb-0">Click the Start Camera button</p>
+                                    </div>
+                                </div>
+
+                                <div class="instruction-item">
+                                    <div class="instruction-number">2</div>
+                                    <div class="instruction-text">
+                                        <strong>Enable Voice</strong>
+                                        <p class="text-muted small mb-0">Turn on voice to hear detection result</p>
+                                    </div>
+                                </div>
+
+                                <div class="instruction-item">
+                                    <div class="instruction-number">3</div>
+                                    <div class="instruction-text">
+                                        <strong>Auto Save</strong>
+                                        <p class="text-muted small mb-0">Stable detection will be saved to history</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>Requirements
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <ul class="list-unstyled mb-0">
+                                    <li class="mb-2">
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        Allow camera permissions
+                                    </li>
+
+                                    <li class="mb-2">
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        Good lighting conditions
+                                    </li>
+
+                                    <li class="mb-2">
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        Use Chrome or Edge browser
+                                    </li>
+
+                                    <li>
+                                        <i class="fas fa-check text-success me-2"></i>
+                                        Backend must save realtime result
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let realtimeCameraStream = null;
+    let realtimeCaptureInterval = null;
+    let realtimeIsDetecting = false;
+    let saveStatusTimeout = null;
+
+    let voiceEnabled = false;
+    let lastSpokenDetectionId = null;
+    let lastSpokenLabel = null;
+    let lastSpokenTime = 0;
+
+    const VOICE_COOLDOWN_MS = 8000;
+
+    function isSpeechSupported() {
+        return 'speechSynthesis' in window;
+    }
+
+    function speakVietnamese(text, force = false) {
+        if (!voiceEnabled && !force) {
+            return;
+        }
+
+        if (!isSpeechSupported()) {
+            console.warn('This browser does not support Speech Synthesis.');
+            return;
+        }
+
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'vi-VN';
+        utterance.rate = 0.95;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function buildVoiceMessage(data) {
+        const wasteType = data.waste_type || data.detected_label || 'rác chưa xác định';
+        const confidence = data.confidence || 0;
+        const wasteBin = data.waste_bin || 'thùng rác phù hợp';
+        const riskLevel = data.risk_level || 'Thấp';
+
+        if (riskLevel === 'Cao') {
+            return `Cảnh báo. Phát hiện ${wasteType}, độ tin cậy ${confidence} phần trăm. Đây là rác nguy hại, cần tách riêng và đưa đến điểm thu gom phù hợp.`;
+        }
+
+        return `Phát hiện ${wasteType}, độ tin cậy ${confidence} phần trăm. Nên bỏ vào ${wasteBin}.`;
+    }
+
+    function handleVoiceResult(data) {
+        if (!voiceEnabled || !data || !data.detected_label) {
+            return;
+        }
+
+        // Chỉ đọc khi backend đã xác nhận lưu vào lịch sử.
+        // Tránh trường hợp camera gửi frame liên tục làm web nói liên tục.
+        if (data.saved !== true) {
+            return;
+        }
+
+        const currentDetectionId = data.detection_id || null;
+        const currentLabel = data.detected_label;
+        const now = Date.now();
+
+        const isSameDetection =
+            currentDetectionId &&
+            lastSpokenDetectionId &&
+            String(currentDetectionId) === String(lastSpokenDetectionId);
+
+        const isSameLabelTooSoon =
+            currentLabel === lastSpokenLabel &&
+            now - lastSpokenTime < VOICE_COOLDOWN_MS;
+
+        if (isSameDetection || isSameLabelTooSoon) {
+            return;
+        }
+
+        const message = buildVoiceMessage(data);
+
+        speakVietnamese(message);
+
+        lastSpokenDetectionId = currentDetectionId;
+        lastSpokenLabel = currentLabel;
+        lastSpokenTime = now;
+    }
+
+    function setupVoiceButtons() {
+        const toggleVoiceBtn = document.getElementById('toggleVoiceBtn');
+        const testVoiceBtn = document.getElementById('testVoiceBtn');
+        const voiceStatus = document.getElementById('voiceStatus');
+
+        if (!toggleVoiceBtn || !testVoiceBtn) {
+            return;
+        }
+
+        if (!isSpeechSupported()) {
+            toggleVoiceBtn.disabled = true;
+            testVoiceBtn.disabled = true;
+
+            if (voiceStatus) {
+                voiceStatus.textContent = 'Trình duyệt này không hỗ trợ chức năng đọc giọng nói.';
+            }
+
+            return;
+        }
+
+        toggleVoiceBtn.addEventListener('click', function () {
+            voiceEnabled = !voiceEnabled;
+
+            if (voiceEnabled) {
+                toggleVoiceBtn.classList.remove('btn-outline-primary');
+                toggleVoiceBtn.classList.add('btn-primary');
+                toggleVoiceBtn.innerHTML = '<i class="fas fa-volume-up me-2"></i>Đang bật giọng nói';
+
+                if (voiceStatus) {
+                    voiceStatus.textContent = 'Giọng nói đang bật. Hệ thống sẽ đọc khi kết quả được lưu vào lịch sử.';
+                }
+
+                speakVietnamese('Đã bật giọng nói cho nhận diện rác thông minh.', true);
+            } else {
+                window.speechSynthesis.cancel();
+
+                toggleVoiceBtn.classList.remove('btn-primary');
+                toggleVoiceBtn.classList.add('btn-outline-primary');
+                toggleVoiceBtn.innerHTML = '<i class="fas fa-volume-mute me-2"></i>Bật giọng nói';
+
+                if (voiceStatus) {
+                    voiceStatus.textContent = 'Giọng nói đang tắt.';
+                }
+            }
+        });
+
+        testVoiceBtn.addEventListener('click', function () {
+            speakVietnamese('Xin chào. Đây là chức năng đọc kết quả nhận diện rác bằng giọng nói.', true);
+        });
+    }
+
+    async function startRealtimeCamera() {
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const cameraFeed = document.getElementById('cameraFeed');
+        const placeholder = document.getElementById('cameraPlaceholder');
+        const detectionOverlay = document.getElementById('detectionOverlay');
+        const detectionCanvas = document.getElementById('detectionCanvas');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            alert('Trình duyệt không hỗ trợ camera.');
+            return;
+        }
+
+        try {
+            realtimeCameraStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
+                },
+                audio: false
+            });
+
+            cameraFeed.srcObject = realtimeCameraStream;
+            await cameraFeed.play();
+
+            placeholder.classList.add('d-none');
+            cameraFeed.classList.remove('d-none');
+            detectionOverlay.classList.remove('d-none');
+            detectionCanvas.classList.remove('d-none');
+
+            setTimeout(function () {
+                resizeRealtimeDetectionCanvas();
+            }, 300);
+
+            startBtn.classList.add('d-none');
+            stopBtn.classList.remove('d-none');
+
+            if (realtimeCaptureInterval) {
+                clearInterval(realtimeCaptureInterval);
+            }
+
+            updateDetectStatus('Camera đã bật. Đưa vật thể rác vào trước camera.', 'info');
+
+            // Mỗi 3 giây gửi 1 frame về Flask để phân loại.
+            realtimeCaptureInterval = setInterval(captureRealtimeFrame, 3000);
+
+        } catch (err) {
+            console.error('Camera error:', err);
+
+            alert(
+                'Không mở được camera.\n\n' +
+                'Hãy kiểm tra quyền camera của trình duyệt.\n\n' +
+                'Lỗi: ' + err.message
+            );
+        }
+    }
+
+    function stopRealtimeCamera() {
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const cameraFeed = document.getElementById('cameraFeed');
+        const placeholder = document.getElementById('cameraPlaceholder');
+        const detectionOverlay = document.getElementById('detectionOverlay');
+        const detectionCanvas = document.getElementById('detectionCanvas');
+
+        if (realtimeCameraStream) {
+            realtimeCameraStream.getTracks().forEach(function (track) {
+                track.stop();
+            });
+
+            realtimeCameraStream = null;
+        }
+
+        if (realtimeCaptureInterval) {
+            clearInterval(realtimeCaptureInterval);
+            realtimeCaptureInterval = null;
+        }
+
+        realtimeIsDetecting = false;
+
+        if (detectionCanvas) {
+            const ctx = detectionCanvas.getContext('2d');
+            ctx.clearRect(0, 0, detectionCanvas.width, detectionCanvas.height);
+        }
+
+        cameraFeed.pause();
+        cameraFeed.srcObject = null;
+
+        cameraFeed.classList.add('d-none');
+        placeholder.classList.remove('d-none');
+        detectionOverlay.classList.add('d-none');
+        detectionCanvas.classList.add('d-none');
+
+        startBtn.classList.remove('d-none');
+        stopBtn.classList.add('d-none');
+
+        window.speechSynthesis.cancel();
+
+        resetRealtimeResult();
+    }
+
+    function resizeRealtimeDetectionCanvas() {
+        const cameraFeed = document.getElementById('cameraFeed');
+        const detectionCanvas = document.getElementById('detectionCanvas');
+        const videoWrapper = document.getElementById('videoWrapper');
+
+        if (!cameraFeed || cameraFeed.classList.contains('d-none')) {
+            return;
+        }
+
+        const rect = cameraFeed.getBoundingClientRect();
+
+        if (rect.width === 0 || rect.height === 0) {
+            return;
+        }
+
+        detectionCanvas.width = rect.width;
+        detectionCanvas.height = rect.height;
+
+        detectionCanvas.style.width = rect.width + 'px';
+        detectionCanvas.style.height = rect.height + 'px';
+
+        detectionCanvas.style.left = '0';
+        detectionCanvas.style.top = '0';
+
+        videoWrapper.style.width = rect.width + 'px';
+        videoWrapper.style.height = rect.height + 'px';
+    }
+
+    function captureRealtimeFrame() {
+        if (!realtimeCameraStream || realtimeIsDetecting) {
+            return;
+        }
+
+        const cameraFeed = document.getElementById('cameraFeed');
+        const captureCanvas = document.getElementById('captureCanvas');
+
+        if (
+            cameraFeed.videoWidth === 0 ||
+            cameraFeed.videoHeight === 0
+        ) {
+            return;
+        }
+
+        realtimeIsDetecting = true;
+
+        captureCanvas.width = cameraFeed.videoWidth;
+        captureCanvas.height = cameraFeed.videoHeight;
+
+        const captureContext = captureCanvas.getContext('2d');
+
+        captureContext.drawImage(
+            cameraFeed,
+            0,
+            0,
+            captureCanvas.width,
+            captureCanvas.height
+        );
+
+        const imageData = captureCanvas.toDataURL('image/jpeg', 0.75);
+
+        fetch('/video_feed', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ image: imageData })
+        })
+            .then(function (response) {
+                return response.json();
+            })
+            .then(function (data) {
+                console.log('Realtime detection data:', data);
+
+                if (data.error) {
+                    console.error('Server detection error:', data.error);
+
+                    document.getElementById('detectionResult').textContent = 'Detection error';
+
+                    updateDetectStatus('Lỗi xử lý frame: ' + data.error, 'danger');
+                    clearRealtimeBoxes();
+                    hideSaveStatus();
+
+                    return;
+                }
+
+                updateRealtimeDetectionText(data);
+                updateRealtimeResultPanel(data);
+                drawRealtimeBoundingBoxes(data, cameraFeed);
+                updateRealtimeStatus(data);
+                handleVoiceResult(data);
+
+                if (data.saved === true) {
+                    showSaveStatus(data.message || 'Đã lưu kết quả vào lịch sử');
+                }
+            })
+            .catch(function (error) {
+                console.error('Detection fetch error:', error);
+
+                document.getElementById('detectionResult').textContent = 'Không gửi được frame về server';
+
+                updateDetectStatus('Không gửi được frame về server.', 'danger');
+                clearRealtimeBoxes();
+                hideSaveStatus();
+            })
+            .finally(function () {
+                realtimeIsDetecting = false;
+            });
+    }
+
+    function updateRealtimeStatus(data) {
+        if (!data) {
+            return;
+        }
+
+        const message = data.message || 'Đang nhận diện realtime.';
+
+        if (data.saved === true) {
+            updateDetectStatus(message, 'success');
+            return;
+        }
+
+        if (data.status === 'low_confidence') {
+            updateDetectStatus(message, 'warning');
+            return;
+        }
+
+        if (data.status === 'waiting_stable') {
+            updateDetectStatus(message, 'info');
+            return;
+        }
+
+        if (data.status === 'cooldown') {
+            updateDetectStatus(message, 'secondary');
+            return;
+        }
+
+        updateDetectStatus(message, 'info');
+    }
+
+    function updateDetectStatus(message, type) {
+        const detectStatus = document.getElementById('detectStatus');
+
+        if (!detectStatus) {
+            return;
+        }
+
+        const safeType = type || 'info';
+
+        detectStatus.className = 'alert mb-3 alert-' + safeType;
+        detectStatus.innerHTML = '<i class="fas fa-info-circle me-2"></i>' + message;
+    }
+
+    function updateRealtimeDetectionText(data) {
+        const detectionResult = document.getElementById('detectionResult');
+
+        if (data.detected_label) {
+            detectionResult.innerHTML = `
+                <strong>Detected:</strong> ${data.detected_label}
+                <span class="badge bg-success ms-1">${data.confidence || 0}%</span>
+                <br>
+                <small>
+                    Objects: ${data.total_objects || 0}
+                    · Type: ${data.waste_type || 'Chưa phân loại'}
+                    · Bin: ${data.waste_bin || 'N/A'}
+                </small>
+            `;
+        } else {
+            detectionResult.textContent = 'No waste detected';
+        }
+    }
+
+    function updateRealtimeResultPanel(data) {
+        document.getElementById('resultLabel').textContent =
+            data.detected_label || 'No object detected';
+
+        document.getElementById('resultConfidence').textContent =
+            (data.confidence || 0) + '%';
+
+        document.getElementById('resultTotalObjects').textContent =
+            data.total_objects || 0;
+
+        document.getElementById('resultWasteType').textContent =
+            data.waste_type || 'N/A';
+
+        document.getElementById('resultWasteBin').textContent =
+            data.waste_bin || 'N/A';
+
+        document.getElementById('resultRecommendation').textContent =
+            data.recommendation || 'Put a waste object in front of the camera.';
+    }
+
+    function resetRealtimeResult() {
+        document.getElementById('detectionResult').textContent = 'No detection yet';
+        document.getElementById('resultLabel').textContent = 'No object detected';
+        document.getElementById('resultConfidence').textContent = '0%';
+        document.getElementById('resultTotalObjects').textContent = '0';
+        document.getElementById('resultWasteType').textContent = 'N/A';
+        document.getElementById('resultWasteBin').textContent = 'N/A';
+        document.getElementById('resultRecommendation').textContent = 'Put a waste object in front of the camera.';
+
+        updateDetectStatus('Đang chờ camera nhận diện.', 'info');
+        clearRealtimeBoxes();
+        hideSaveStatus();
+    }
+
+    function showSaveStatus(message) {
+        const saveStatus = document.getElementById('saveStatus');
+
+        saveStatus.classList.remove('d-none');
+        saveStatus.innerHTML = '<i class="fas fa-check-circle me-2"></i>' + (message || 'Đã lưu kết quả vào lịch sử');
+
+        if (saveStatusTimeout) {
+            clearTimeout(saveStatusTimeout);
+        }
+
+        saveStatusTimeout = setTimeout(function () {
+            saveStatus.classList.add('d-none');
+        }, 3000);
+    }
+
+    function hideSaveStatus() {
+        const saveStatus = document.getElementById('saveStatus');
+
+        if (saveStatus) {
+            saveStatus.classList.add('d-none');
+        }
+
+        if (saveStatusTimeout) {
+            clearTimeout(saveStatusTimeout);
+            saveStatusTimeout = null;
+        }
+    }
+
+    function clearRealtimeBoxes() {
+        const detectionCanvas = document.getElementById('detectionCanvas');
+
+        if (!detectionCanvas) {
+            return;
+        }
+
+        const ctx = detectionCanvas.getContext('2d');
+
+        ctx.clearRect(
+            0,
+            0,
+            detectionCanvas.width,
+            detectionCanvas.height
+        );
+    }
+
+    function drawRealtimeBoundingBoxes(data, cameraFeed) {
+        const detectionCanvas = document.getElementById('detectionCanvas');
+        const ctx = detectionCanvas.getContext('2d');
+
+        resizeRealtimeDetectionCanvas();
+
+        ctx.clearRect(
+            0,
+            0,
+            detectionCanvas.width,
+            detectionCanvas.height
+        );
+
+        if (!data.detections || data.detections.length === 0) {
+            return;
+        }
+
+        const videoWidth = cameraFeed.videoWidth;
+        const videoHeight = cameraFeed.videoHeight;
+
+        const canvasWidth = detectionCanvas.width;
+        const canvasHeight = detectionCanvas.height;
+
+        const scaleX = canvasWidth / videoWidth;
+        const scaleY = canvasHeight / videoHeight;
+
+        data.detections.forEach(function (det) {
+            if (!det.bbox || det.bbox.length < 4) {
+                return;
+            }
+
+            let x1 = Number(det.bbox[0]) * scaleX;
+            let y1 = Number(det.bbox[1]) * scaleY;
+            let x2 = Number(det.bbox[2]) * scaleX;
+            let y2 = Number(det.bbox[3]) * scaleY;
+
+            x1 = Math.max(0, x1);
+            y1 = Math.max(0, y1);
+            x2 = Math.min(canvasWidth, x2);
+            y2 = Math.min(canvasHeight, y2);
+
+            const boxWidth = x2 - x1;
+            const boxHeight = y2 - y1;
+
+            if (boxWidth <= 0 || boxHeight <= 0) {
+                return;
+            }
+
+            const className =
+                det.class_name ||
+                det.label ||
+                data.detected_label ||
+                'Waste';
+
+            const confidence =
+                det.confidence ||
+                data.confidence ||
+                0;
+
+            const label = `${className} ${confidence}%`;
+
+            ctx.save();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#00ff66';
+            ctx.shadowColor = '#00ff66';
+            ctx.shadowBlur = 8;
+
+            ctx.strokeRect(
+                x1,
+                y1,
+                boxWidth,
+                boxHeight
+            );
+
+            ctx.restore();
+
+            ctx.font = 'bold 16px Arial';
+
+            const textWidth = ctx.measureText(label).width;
+            const labelWidth = textWidth + 14;
+            const labelHeight = 28;
+
+            let labelX = x1;
+            let labelY = y1 - labelHeight;
+
+            if (labelY < 0) {
+                labelY = y1 + 4;
+            }
+
+            ctx.fillStyle = '#00ff66';
+
+            ctx.fillRect(
+                labelX,
+                labelY,
+                labelWidth,
+                labelHeight
+            );
+
+            ctx.fillStyle = '#000000';
+
+            ctx.fillText(
+                label,
+                labelX + 7,
+                labelY + 19
+            );
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        setupVoiceButtons();
+    });
+
+    window.addEventListener('resize', function () {
+        resizeRealtimeDetectionCanvas();
+    });
+
+    window.addEventListener('beforeunload', function () {
+        if (realtimeCameraStream) {
+            realtimeCameraStream
+                .getTracks()
+                .forEach(function (track) {
+                    track.stop();
+                });
+        }
+
+        if (realtimeCaptureInterval) {
+            clearInterval(realtimeCaptureInterval);
+        }
+
+        if (isSpeechSupported()) {
+            window.speechSynthesis.cancel();
+        }
+    });
+</script>
+{% endblock %}

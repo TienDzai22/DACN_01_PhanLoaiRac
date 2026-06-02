@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Waste Detection - AI Waste Classification{% endblock %}
+
+{% block extra_css %}
+<style>
+    .home-hero {
+        min-height: calc(100vh - 76px);
+        padding: 120px 0 80px;
+        background:
+            radial-gradient(circle at top left, rgba(255, 255, 255, 0.18), transparent 30%),
+            linear-gradient(135deg, #10b981 0%, #2563eb 100%);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .home-hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+        background-size: 32px 32px;
+    }
+
+    .home-hero .container {
+        position: relative;
+        z-index: 2;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.18);
+        color: #fff;
+        font-weight: 600;
+        margin-bottom: 22px;
+        backdrop-filter: blur(8px);
+    }
+
+    .hero-title {
+        font-size: clamp(42px, 6vw, 82px);
+        font-weight: 800;
+        color: #fff;
+        line-height: 1.05;
+        letter-spacing: -2px;
+        margin-bottom: 24px;
+    }
+
+    .hero-title span {
+        color: #d1fae5;
+    }
+
+    .hero-desc {
+        max-width: 640px;
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 19px;
+        line-height: 1.8;
+        margin-bottom: 34px;
+    }
+
+    .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .hero-actions .btn {
+        border-radius: 14px;
+        padding: 14px 26px;
+        font-weight: 700;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
+    }
+
+    .hero-visual {
+        width: 340px;
+        height: 340px;
+        margin: auto;
+        border-radius: 40px;
+        background: rgba(255, 255, 255, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.18);
+    }
+
+    .hero-visual i {
+        font-size: 135px;
+        color: #fff;
+        animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    @keyframes floatIcon {
+
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-14px);
+        }
+    }
+
+    .section-space {
+        padding: 90px 0;
+    }
+
+    .section-title {
+        font-weight: 800;
+        letter-spacing: -1px;
+        margin-bottom: 12px;
+    }
+
+    .feature-card,
+    .step-card,
+    .stat-card {
+        height: 100%;
+        padding: 32px;
+        border-radius: 24px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        transition: 0.25s ease;
+    }
+
+    .feature-card:hover,
+    .step-card:hover,
+    .stat-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 24px 55px rgba(15, 23, 42, 0.12);
+    }
+
+    .feature-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: linear-gradient(135deg, #10b981, #2563eb);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        margin-bottom: 22px;
+    }
+
+    .step-number {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #10b981, #2563eb);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 22px;
+        margin-bottom: 18px;
+    }
+
+    .stat-number {
+        font-size: 42px;
+        font-weight: 800;
+        background: linear-gradient(135deg, #10b981, #2563eb);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 8px;
+    }
+
+    .cta-home {
+        padding: 90px 0;
+        background: linear-gradient(135deg, #0f172a, #1d4ed8);
+        color: #fff;
+    }
+
+    .cta-home .btn {
+        border-radius: 14px;
+        padding: 14px 34px;
+        font-weight: 700;
+    }
+
+    @media (max-width: 991px) {
+        .home-hero {
+            padding-top: 110px;
+            text-align: center;
+        }
+
+        .hero-desc {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .hero-actions {
+            justify-content: center;
+        }
+
+        .hero-visual {
+            margin-top: 50px;
+            width: 260px;
+            height: 260px;
+        }
+
+        .hero-visual i {
+            font-size: 100px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<section class="home-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <div class="hero-badge">
+                    <i class="fas fa-leaf"></i>
+                    AI Powered Waste Classification
+                </div>
+
+                <h1 class="hero-title">
+                    Smart Waste <br>
+                    <span>Detection</span>
+                </h1>
+
+                <p class="hero-desc">
+                    Hệ thống nhận diện và phân loại rác thông minh sử dụng AI.
+                    Người dùng có thể tải ảnh hoặc sử dụng camera realtime
+                    để phát hiện và phân loại rác tự động.
+                </p>
+
+                <div class="hero-actions">
+                    {% if session.get('user_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-lg">
+                        <i class="fas fa-chart-line me-2"></i>Dashboard
+                    </a>
+                    <a href="{{ url_for('detect_image') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-search me-2"></i>Start Detection
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-light btn-lg">
+                        <i class="fas fa-sign-in-alt me-2"></i>Login
+                    </a>
+                    <a href="{{ url_for('signup') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-user-plus me-2"></i>Sign Up
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-5 text-center">
+                <div class="hero-visual">
+                    <i class="fas fa-recycle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-space">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 section-title">Key Features</h2>
+            <p class="lead text-muted">Các chức năng chính của hệ thống nhận diện rác thông minh</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-image"></i>
+                    </div>
+                    <h4>Image Detection</h4>
+                    <p class="text-muted mb-0">
+                        Tải ảnh lên hệ thống để AI nhận diện và phân loại rác tự động.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <h4>Realtime Camera</h4>
+                    <p class="text-muted mb-0">
+                        Nhận diện rác trực tiếp qua camera và lưu lịch sử khi kết quả ổn định.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <h4>Realtime Camera</h4>
+                    <p class="text-muted mb-0">
+                        Sử dụng webcam để nhận diện rác theo thời gian thực.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <h4>Waste Classification</h4>
+                    <p class="text-muted mb-0">
+                        Phân loại rác theo từng nhóm như nhựa, giấy, kim loại, thủy tinh.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    <h4>Detection History</h4>
+                    <p class="text-muted mb-0">
+                        Lưu lại lịch sử nhận diện để người dùng dễ dàng theo dõi kết quả.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <h4>Admin Management</h4>
+                    <p class="text-muted mb-0">
+                        Admin có thể quản lý người dùng, lịch sử nhận diện và dữ liệu hệ thống.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-space bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="display-5 section-title">How It Works</h2>
+            <p class="lead text-muted">Quy trình sử dụng hệ thống rất đơn giản</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card text-center">
+                    <div class="step-number">1</div>
+                    <h5>Upload</h5>
+                    <p class="text-muted mb-0">Tải ảnh hoặc dùng camera realtime để nhận diện rác.</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card text-center">
+                    <div class="step-number">2</div>
+                    <h5>AI Analysis</h5>
+                    <p class="text-muted mb-0">Mô hình AI phân tích nội dung hình ảnh.</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card text-center">
+                    <div class="step-number">3</div>
+                    <h5>Classification</h5>
+                    <p class="text-muted mb-0">Hệ thống phân loại rác và tính độ tin cậy.</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card text-center">
+                    <div class="step-number">4</div>
+                    <h5>Result</h5>
+                    <p class="text-muted mb-0">Hiển thị kết quả và lưu vào lịch sử.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section-space">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="stat-number">95%</div>
+                    <p class="text-muted mb-0">Detection Accuracy</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="stat-number">6+</div>
+                    <p class="text-muted mb-0">Waste Categories</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="stat-number">&lt;1s</div>
+                    <p class="text-muted mb-0">Processing Time</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="stat-number">24/7</div>
+                    <p class="text-muted mb-0">System Availability</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta-home">
+    <div class="container text-center">
+        <h2 class="display-5 fw-bold mb-3">Ready to Start?</h2>
+        <p class="lead mb-4">
+            Đăng ký ngay để trải nghiệm hệ thống nhận diện và phân loại rác thông minh.
+        </p>
+
+        {% if not session.get('user_id') %}
+        <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg">
+            <i class="fas fa-rocket me-2"></i>Get Started Free
+        </a>
+        {% else %}
+        <a href="{{ url_for('detect_image') }}" class="btn btn-light btn-lg">
+            <i class="fas fa-search me-2"></i>Start Detection Now
+        </a>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

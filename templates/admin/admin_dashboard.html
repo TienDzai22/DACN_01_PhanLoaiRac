@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="sidebar-brand mb-3">
+                        <i class="fas fa-recycle me-2"></i>
+                        <span>Smart Waste</span>
+                    </div>
+
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{{ url_for('admin_dashboard') }}">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_users') }}">
+                                <i class="fas fa-users me-2"></i>Users
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_detections') }}">
+                                <i class="fas fa-list me-2"></i>All Detections
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_feedback') }}">
+                                <i class="fas fa-comments me-2"></i>Feedback
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('profile') }}">
+                                <i class="fas fa-user me-2"></i>Profile
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin_categories') }}">
+                                <i class="fas fa-trash-can me-2"></i>Waste Categories
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <!-- Page Header -->
+                <div
+                    class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">
+                        <i class="fas fa-tachometer-alt me-2"></i>Admin Dashboard
+                    </h1>
+
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <span class="badge bg-danger fs-6">
+                            <i class="fas fa-shield-alt me-1"></i>Admin
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row g-4 mb-4">
+                    <div class="col-xl-2 col-md-4">
+                        <div class="stat-card bg-primary">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-users"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ total_users or 0 }}</h3>
+                                    <p>Total Users</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-2 col-md-4">
+                        <div class="stat-card bg-success">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-search"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ total_detections or 0 }}</h3>
+                                    <p>Total Detections</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-2 col-md-4">
+                        <div class="stat-card bg-info">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-image"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ image_detections or 0 }}</h3>
+                                    <p>Image Detections</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-2 col-md-4">
+                        <div class="stat-card bg-danger">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-camera"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ webcam_detections or 0 }}</h3>
+                                    <p>Webcam Detections</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-2 col-md-4">
+                        <div class="stat-card bg-secondary">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-user-shield"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ admin_users or 0 }}</h3>
+                                    <p>Admin Accounts</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics -->
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-bar me-2 text-primary"></i>Loại rác trong hệ thống
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div style="height: 260px;">
+                                    <canvas id="adminWasteChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-recycle me-2 text-success"></i>Tái chế
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div style="height: 260px;">
+                                    <canvas id="adminRecycleChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <div class="admin-kpi-icon bg-danger-subtle text-danger">
+                                    <i class="fas fa-triangle-exclamation"></i>
+                                </div>
+
+                                <h2 class="mt-3 mb-0">{{ hazardous_count or 0 }}</h2>
+                                <p class="text-muted mb-3">Kết quả rác nguy hại</p>
+
+                                <div class="admin-kpi-icon bg-primary-subtle text-primary">
+                                    <i class="fas fa-comments"></i>
+                                </div>
+
+                                <h2 class="mt-3 mb-0">{{ feedback_count or 0 }}</h2>
+                                <p class="text-muted mb-0">Feedback người dùng</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Tables -->
+                <div class="row g-4">
+                    <!-- Recent Users -->
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-users me-2"></i>Recent Users
+                                </h5>
+
+                                <a href="{{ url_for('admin_users') }}" class="btn btn-sm btn-primary">
+                                    View All
+                                </a>
+                            </div>
+
+                            <div class="card-body">
+                                {% if recent_users %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Name</th>
+                                                <th>Email</th>
+                                                <th>Role</th>
+                                                <th>Joined</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+                                            {% for user in recent_users %}
+                                            <tr>
+                                                <td>{{ user.full_name or 'Unknown' }}</td>
+                                                <td>{{ user.email or 'N/A' }}</td>
+                                                <td>
+                                                    <span
+                                                        class="badge bg-{% if user.role == 'admin' %}danger{% else %}primary{% endif %}">
+                                                        {{ user.role or 'user' }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    {% if user.created_at %}
+                                                    {{ user.created_at.strftime('%Y-%m-%d') }}
+                                                    {% else %}
+                                                    N/A
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No users yet</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Detections -->
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-history me-2"></i>Recent Detections
+                                </h5>
+
+                                <a href="{{ url_for('admin_detections') }}" class="btn btn-sm btn-primary">
+                                    View All
+                                </a>
+                            </div>
+
+                            <div class="card-body">
+                                {% if recent_detections %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>User</th>
+                                                <th>Type</th>
+                                                <th>Label</th>
+                                                <th>Date</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+                                            {% for detection in recent_detections %}
+                                            <tr>
+                                                <td>{{ detection.user_name or 'Unknown' }}</td>
+                                                <td>
+                                                    <span
+                                                        class="badge bg-{% if detection.input_type == 'image' %}primary{% elif detection.input_type == 'video' %}success{% else %}info{% endif %}">
+                                                        {{ detection.input_type or 'N/A' }}
+                                                    </span>
+                                                </td>
+                                                <td>{{ detection.detected_label or 'N/A' }}</td>
+                                                <td>
+                                                    {% if detection.created_at %}
+                                                    {{ detection.created_at.strftime('%Y-%m-%d') }}
+                                                    {% else %}
+                                                    N/A
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No detections yet</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script id="admin-chart-data" type="application/json">
+{{ chart_data|default({})|tojson }}
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const rawChartData = document.getElementById('admin-chart-data');
+
+        let chartData = {
+            waste_labels: [],
+            waste_values: [],
+            recycle_labels: [],
+            recycle_values: []
+        };
+
+        try {
+            chartData = JSON.parse(rawChartData?.textContent || '{}');
+        } catch (error) {
+            console.error('Admin chart data parse error:', error);
+        }
+
+        function safeLabels(value) {
+            return Array.isArray(value) ? value : [];
+        }
+
+        function safeValues(value) {
+            return Array.isArray(value) ? value.map(function (item) {
+                return Number(item) || 0;
+            }) : [];
+        }
+
+        const emptyPlugin = {
+            id: 'adminEmptyPlugin',
+            afterDraw(chart) {
+                const datasets = chart.data.datasets || [];
+                const hasData = datasets.some(function (dataset) {
+                    return Array.isArray(dataset.data) && dataset.data.some(function (value) {
+                        return Number(value) > 0;
+                    });
+                });
+
+                if (hasData) {
+                    return;
+                }
+
+                const chartArea = chart.chartArea;
+
+                if (!chartArea) {
+                    return;
+                }
+
+                const ctx = chart.ctx;
+
+                ctx.save();
+                ctx.font = '14px Inter, Arial, sans-serif';
+                ctx.fillStyle = '#6b7280';
+                ctx.textAlign = 'center';
+                ctx.fillText(
+                    'Chưa có dữ liệu',
+                    (chartArea.left + chartArea.right) / 2,
+                    (chartArea.top + chartArea.bottom) / 2
+                );
+                ctx.restore();
+            }
+        };
+
+        const adminWasteChart = document.getElementById('adminWasteChart');
+
+        if (adminWasteChart) {
+            new Chart(adminWasteChart, {
+                type: 'bar',
+                data: {
+                    labels: safeLabels(chartData.waste_labels),
+                    datasets: [{
+                        label: 'Số lượng',
+                        data: safeValues(chartData.waste_values),
+                        backgroundColor: [
+                            '#16a34a',
+                            '#2563eb',
+                            '#f59e0b',
+                            '#dc2626',
+                            '#9333ea',
+                            '#0891b2',
+                            '#65a30d',
+                            '#ea580c'
+                        ],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                },
+                plugins: [emptyPlugin]
+            });
+        }
+
+        const adminRecycleChart = document.getElementById('adminRecycleChart');
+
+        if (adminRecycleChart) {
+            new Chart(adminRecycleChart, {
+                type: 'doughnut',
+                data: {
+                    labels: safeLabels(chartData.recycle_labels),
+                    datasets: [{
+                        data: safeValues(chartData.recycle_values),
+                        backgroundColor: [
+                            '#16a34a',
+                            '#f59e0b',
+                            '#6b7280'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                },
+                plugins: [emptyPlugin]
+            });
+        }
+    });
+</script>
+{% endblock %}

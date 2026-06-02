@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Detect Image - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<div class="dashboard-section modern-detect-page">
+    <div class="container-fluid">
+        <div class="row">
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="sidebar-brand mb-3">
+                        <i class="fas fa-recycle me-2"></i>
+                        <span>Smart Waste</span>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link active" href="{{ url_for('detect_image') }}"><i class="fas fa-image me-2"></i>Detect Image</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('stream') }}"><i class="fas fa-camera me-2"></i>Realtime Camera</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('history') }}"><i class="fas fa-history me-2"></i>History</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}"><i class="fas fa-user me-2"></i>Profile</a></li>
+                    </ul>
+                </div>
+            </nav>
+
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <section class="detect-hero my-4">
+                    <div>
+                        <span class="detect-kicker"><i class="fas fa-robot me-2"></i>AI Waste Classification</span>
+                        <h1 class="detect-title">Upload image for smart waste detection</h1>
+                        <p class="detect-subtitle mb-0">Choose a clear image, preview it instantly, then let YOLOv8 detect and classify waste objects.</p>
+                    </div>
+                    <a href="{{ url_for('history') }}" class="btn btn-light detect-history-btn">
+                        <i class="fas fa-clock-rotate-left me-2"></i>History
+                    </a>
+                </section>
+
+                <div class="row g-4 align-items-start">
+                    <div class="col-xl-8">
+                        <div class="card detect-card border-0">
+                            <div class="card-body p-4 p-lg-5">
+                                <form method="POST" action="{{ url_for('detect_image') }}" enctype="multipart/form-data" id="imageDetectForm" novalidate>
+                                    <label class="upload-dropzone" id="uploadArea" for="image" data-custom-upload="true">
+                                        <input type="file" id="image" name="image" accept="image/*" required hidden>
+                                        <div class="upload-content text-center">
+                                            <div class="upload-icon mb-3"><i class="fas fa-cloud-arrow-up"></i></div>
+                                            <h3 class="mb-2">Drop your image here</h3>
+                                            <p class="text-muted mb-3">or click to browse from your computer</p>
+                                            <div class="supported-formats">
+                                                <span>JPG</span><span>JPEG</span><span>PNG</span><span>WEBP</span><span>BMP</span><span>GIF</span>
+                                            </div>
+                                        </div>
+                                    </label>
+
+                                    <div class="image-preview-panel d-none" id="previewArea">
+                                        <div class="preview-toolbar">
+                                            <div>
+                                                <strong id="fileName">Selected image</strong>
+                                                <small class="text-muted d-block" id="fileSize">Ready to detect</small>
+                                            </div>
+                                            <button type="button" class="btn btn-outline-danger btn-sm" id="removeImageBtn">
+                                                <i class="fas fa-xmark me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                        <img id="imagePreview" class="preview-image" alt="Image preview">
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary btn-lg w-100 detect-submit-btn mt-4" id="submitBtn" disabled>
+                                        <span class="submit-normal"><i class="fas fa-search me-2"></i>Detect Waste</span>
+                                        <span class="submit-loading d-none"><i class="fas fa-spinner fa-spin me-2"></i>Analyzing image...</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-4">
+                        <div class="card guide-card border-0 mb-4">
+                            <div class="card-body p-4">
+                                <h5 class="mb-4"><i class="fas fa-circle-info me-2 text-primary"></i>How it works</h5>
+                                <div class="guide-step"><span>1</span><div><strong>Upload</strong><p>Choose a waste image from your device.</p></div></div>
+                                <div class="guide-step"><span>2</span><div><strong>Analyze</strong><p>The AI model detects objects and draws bounding boxes.</p></div></div>
+                                <div class="guide-step"><span>3</span><div><strong>Review</strong><p>View confidence, object count, and download the result.</p></div></div>
+                            </div>
+                        </div>
+
+                        <div class="card guide-card border-0">
+                            <div class="card-body p-4">
+                                <h5 class="mb-3"><i class="fas fa-lightbulb me-2 text-warning"></i>Best image tips</h5>
+                                <ul class="tip-list mb-0">
+                                    <li><i class="fas fa-check"></i>Use bright and sharp images.</li>
+                                    <li><i class="fas fa-check"></i>Keep waste objects visible.</li>
+                                    <li><i class="fas fa-check"></i>Avoid heavy blur or dark scenes.</li>
+                                    <li><i class="fas fa-check"></i>Multiple objects are supported.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById('imageDetectForm');
+    const uploadArea = document.getElementById('uploadArea');
+    const previewArea = document.getElementById('previewArea');
+    const imageInput = document.getElementById('image');
+    const imagePreview = document.getElementById('imagePreview');
+    const submitBtn = document.getElementById('submitBtn');
+    const removeBtn = document.getElementById('removeImageBtn');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+
+    function formatBytes(bytes) {
+        if (!bytes) return '0 Bytes';
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const index = Math.floor(Math.log(bytes) / Math.log(1024));
+        return (bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 2) + ' ' + sizes[index];
+    }
+
+    function showPreview(file) {
+        if (!file || !file.type.startsWith('image/')) {
+            alert('Please select a valid image file.');
+            imageInput.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (event) {
+            imagePreview.src = event.target.result;
+            fileName.textContent = file.name;
+            fileSize.textContent = formatBytes(file.size);
+            uploadArea.classList.add('d-none');
+            previewArea.classList.remove('d-none');
+            submitBtn.disabled = false;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    imageInput.addEventListener('change', function () {
+        showPreview(imageInput.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (eventName) {
+        uploadArea.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(function (eventName) {
+        uploadArea.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+    });
+
+    uploadArea.addEventListener('drop', function (event) {
+        const files = event.dataTransfer.files;
+        if (files.length > 0) {
+            imageInput.files = files;
+            showPreview(files[0]);
+        }
+    });
+
+    removeBtn.addEventListener('click', function () {
+        imageInput.value = '';
+        imagePreview.src = '';
+        previewArea.classList.add('d-none');
+        uploadArea.classList.remove('d-none');
+        submitBtn.disabled = true;
+    });
+
+    form.addEventListener('submit', function (event) {
+        if (!imageInput.files.length) {
+            event.preventDefault();
+            alert('Please choose an image first.');
+            return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.querySelector('.submit-normal').classList.add('d-none');
+        submitBtn.querySelector('.submit-loading').classList.remove('d-none');
+    });
+})();
+</script>
+{% endblock %}

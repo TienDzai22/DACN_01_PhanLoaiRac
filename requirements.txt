@@ -1,0 +1,12 @@
+Flask==3.0.0
+Werkzeug==3.0.1
+Flask-MySQLdb==2.0.0
+PyMySQL==1.1.0
+Flask-Cors==4.0.0
+Flask-Bcrypt==1.0.1
+ultralytics==8.0.238
+opencv-python==4.9.0.80
+Pillow==10.2.0
+numpy==1.26.3
+python-dotenv==1.0.0
+reportlab==4.2.5

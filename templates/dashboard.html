@@ -1,0 +1,592 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Smart Waste Detection{% endblock %}
+
+{% block content %}
+<div class="dashboard-section">
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="sidebar-brand mb-3">
+                        <i class="fas fa-recycle me-2"></i>
+                        <span>Smart Waste</span>
+                    </div>
+
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="{{ url_for('dashboard') }}">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('detect_image') }}">
+                                <i class="fas fa-image me-2"></i>Detect Image
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('stream') }}">
+                                <i class="fas fa-camera me-2"></i>Realtime Camera
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('history') }}">
+                                <i class="fas fa-history me-2"></i>History
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('profile') }}">
+                                <i class="fas fa-user me-2"></i>Profile
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <!-- Header -->
+                <div
+                    class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">
+                        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                    </h1>
+
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <span class="badge bg-primary fs-6">
+                            <i class="fas fa-user me-1"></i>{{ session.get('full_name', 'User') }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                <div class="row g-4 mb-4">
+                    <div class="col-xl-4 col-md-6">
+                        <div class="stat-card bg-primary">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-search"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ total_detections or 0 }}</h3>
+                                    <p>Total Detections</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-4 col-md-6">
+                        <div class="stat-card bg-success">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-image"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ image_detections or 0 }}</h3>
+                                    <p>Image Detections</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-xl-4 col-md-6">
+                        <div class="stat-card bg-info">
+                            <div class="stat-card-body">
+                                <div class="stat-card-icon">
+                                    <i class="fas fa-camera"></i>
+                                </div>
+
+                                <div class="stat-card-content">
+                                    <h3>{{ webcam_detections or 0 }}</h3>
+                                    <p>Webcam Detections</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Green Score + Analytics -->
+                <div class="row g-4 mb-4">
+                    <div class="col-lg-4">
+                        <div class="card green-score-card h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div>
+                                        <span class="text-muted small">Green Score</span>
+                                        <h2 class="mb-0">{{ user.green_score or 0 }}</h2>
+                                    </div>
+
+                                    <div class="green-score-icon">
+                                        <i class="fas fa-seedling"></i>
+                                    </div>
+                                </div>
+
+                                <div class="rank-badge mb-3">
+                                    <i class="fas fa-award me-2"></i>{{ user.rank_name or 'Eco Beginner' }}
+                                </div>
+
+                                <p class="text-muted mb-0">
+                                    Điểm xanh tăng khi bạn phân loại rác, nhận diện rác tái chế/hữu cơ
+                                    hoặc xử lý rác nguy hại đúng cách.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-8">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-line me-2 text-primary"></i>Thống kê 7 ngày gần nhất
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div style="height: 260px;">
+                                    <canvas id="dailyChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-chart-pie me-2 text-success"></i>Tỷ lệ loại rác
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div style="height: 260px;">
+                                    <canvas id="wasteTypeChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-recycle me-2 text-warning"></i>Tái chế
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div style="height: 260px;">
+                                    <canvas id="recycleChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-triangle-exclamation me-2 text-danger"></i>Rủi ro
+                                </h5>
+                            </div>
+
+                            <div class="card-body">
+                                <div style="height: 260px;">
+                                    <canvas id="riskChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions-section mt-4 mb-4">
+                    <h3 class="section-title mb-4">
+                        <i class="fas fa-bolt me-2"></i>Quick Actions
+                    </h3>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <a href="{{ url_for('detect_image') }}" class="quick-action-card quick-action-blue">
+                                <div class="quick-action-icon">
+                                    <i class="fas fa-image"></i>
+                                </div>
+
+                                <div class="quick-action-content">
+                                    <h5>Detect Image</h5>
+                                    <p>Upload and analyze images</p>
+                                </div>
+
+                                <div class="quick-action-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                            </a>
+                        </div>
+
+                        <div class="col-md-6">
+                            <a href="{{ url_for('stream') }}" class="quick-action-card quick-action-red">
+                                <div class="quick-action-icon">
+                                    <i class="fas fa-camera"></i>
+                                </div>
+
+                                <div class="quick-action-content">
+                                    <h5>Realtime Camera</h5>
+                                    <p>Live webcam detection</p>
+                                </div>
+
+                                <div class="quick-action-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Detections -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-history me-2"></i>Recent Detections
+                                </h5>
+
+                                <a href="{{ url_for('history') }}" class="btn btn-sm btn-primary">
+                                    View All
+                                </a>
+                            </div>
+
+                            <div class="card-body">
+                                {% if recent_detections %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Type</th>
+                                                <th>Label</th>
+                                                <th>Waste Type</th>
+                                                <th>Confidence</th>
+                                                <th>Objects</th>
+                                                <th>Date</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+                                            {% for detection in recent_detections %}
+                                            <tr>
+                                                <td>#{{ detection.id }}</td>
+
+                                                <td>
+                                                    <span
+                                                        class="badge bg-{% if detection.input_type == 'image' %}primary{% elif detection.input_type == 'video' %}success{% else %}info{% endif %}">
+                                                        {{ detection.input_type or 'N/A' }}
+                                                    </span>
+                                                </td>
+
+                                                <td>{{ detection.detected_label or 'N/A' }}</td>
+
+                                                <td>
+                                                    <span class="badge bg-success">
+                                                        {{ detection.waste_type or 'Chưa phân loại' }}
+                                                    </span>
+                                                </td>
+
+                                                <td>
+                                                    {% if detection.confidence %}
+                                                    <div class="progress" style="width: 110px;">
+                                                        <div class="progress-bar" role="progressbar"
+                                                            data-confidence="{{ detection.confidence or 0 }}"
+                                                            aria-valuenow="{{ detection.confidence or 0 }}"
+                                                            aria-valuemin="0" aria-valuemax="100">
+                                                            {{ detection.confidence }}%
+                                                        </div>
+                                                    </div>
+                                                    {% else %}
+                                                    <span class="text-muted">N/A</span>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td>{{ detection.total_objects or 1 }}</td>
+
+                                                <td>
+                                                    {% if detection.created_at %}
+                                                    {{ detection.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                                    {% else %}
+                                                    N/A
+                                                    {% endif %}
+                                                </td>
+
+                                                <td>
+                                                    <a href="{{ url_for('result', id=detection.id) }}"
+                                                        class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No detections yet. Start by uploading an image!</p>
+
+                                    <a href="{{ url_for('detect_image') }}" class="btn btn-primary">
+                                        <i class="fas fa-plus me-2"></i>New Detection
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script id="dashboard-chart-data" type="application/json">
+{{ chart_data|default({})|tojson }}
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const rawChartData = document.getElementById('dashboard-chart-data');
+
+        let chartData = {
+            daily_labels: [],
+            daily_values: [],
+            waste_labels: [],
+            waste_values: [],
+            recycle_labels: [],
+            recycle_values: [],
+            risk_labels: [],
+            risk_values: []
+        };
+
+        try {
+            chartData = JSON.parse(rawChartData?.textContent || '{}');
+        } catch (error) {
+            console.error('Dashboard chart data parse error:', error);
+        }
+
+        document.querySelectorAll('.progress-bar[data-confidence]').forEach(function (bar) {
+            const value = Number(bar.dataset.confidence) || 0;
+            const safeValue = Math.max(0, Math.min(100, value));
+            bar.style.width = safeValue + '%';
+        });
+
+        function safeLabels(value) {
+            return Array.isArray(value) ? value : [];
+        }
+
+        function safeValues(value) {
+            return Array.isArray(value) ? value.map(function (item) {
+                return Number(item) || 0;
+            }) : [];
+        }
+
+        const chartColors = [
+            '#16a34a',
+            '#2563eb',
+            '#f59e0b',
+            '#dc2626',
+            '#9333ea',
+            '#0891b2',
+            '#65a30d',
+            '#ea580c'
+        ];
+
+        const chartBorderColors = [
+            '#15803d',
+            '#1d4ed8',
+            '#d97706',
+            '#b91c1c',
+            '#7e22ce',
+            '#0e7490',
+            '#4d7c0f',
+            '#c2410c'
+        ];
+
+        const emptyPlugin = {
+            id: 'dashboardEmptyPlugin',
+            afterDraw(chart) {
+                const datasets = chart.data.datasets || [];
+                const hasData = datasets.some(function (dataset) {
+                    return Array.isArray(dataset.data) && dataset.data.some(function (value) {
+                        return Number(value) > 0;
+                    });
+                });
+
+                if (hasData) {
+                    return;
+                }
+
+                const chartArea = chart.chartArea;
+
+                if (!chartArea) {
+                    return;
+                }
+
+                const ctx = chart.ctx;
+
+                ctx.save();
+                ctx.font = '15px Inter, Arial, sans-serif';
+                ctx.fillStyle = '#6b7280';
+                ctx.textAlign = 'center';
+                ctx.fillText(
+                    'Chưa có dữ liệu',
+                    (chartArea.left + chartArea.right) / 2,
+                    (chartArea.top + chartArea.bottom) / 2
+                );
+                ctx.restore();
+            }
+        };
+
+        const baseOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        usePointStyle: true,
+                        boxWidth: 10,
+                        padding: 15
+                    }
+                }
+            }
+        };
+
+        const dailyCtx = document.getElementById('dailyChart');
+
+        if (dailyCtx) {
+            new Chart(dailyCtx, {
+                type: 'line',
+                data: {
+                    labels: safeLabels(chartData.daily_labels),
+                    datasets: [{
+                        label: 'Detections',
+                        data: safeValues(chartData.daily_values),
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.35)',
+                        tension: 0.35,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    ...baseOptions,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                },
+                plugins: [emptyPlugin]
+            });
+        }
+
+        const wasteTypeCtx = document.getElementById('wasteTypeChart');
+
+        if (wasteTypeCtx) {
+            new Chart(wasteTypeCtx, {
+                type: 'bar',
+                data: {
+                    labels: safeLabels(chartData.waste_labels),
+                    datasets: [{
+                        label: 'Số lượng',
+                        data: safeValues(chartData.waste_values),
+                        backgroundColor: chartColors,
+                        borderColor: chartBorderColors,
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    ...baseOptions,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                },
+                plugins: [emptyPlugin]
+            });
+        }
+
+        const recycleCtx = document.getElementById('recycleChart');
+
+        if (recycleCtx) {
+            new Chart(recycleCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: safeLabels(chartData.recycle_labels),
+                    datasets: [{
+                        data: safeValues(chartData.recycle_values),
+                        backgroundColor: [
+                            '#16a34a',
+                            '#f59e0b',
+                            '#6b7280'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    ...baseOptions,
+                    cutout: '60%'
+                },
+                plugins: [emptyPlugin]
+            });
+        }
+
+        const riskCtx = document.getElementById('riskChart');
+
+        if (riskCtx) {
+            new Chart(riskCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: safeLabels(chartData.risk_labels),
+                    datasets: [{
+                        data: safeValues(chartData.risk_values),
+                        backgroundColor: [
+                            '#dc2626',
+                            '#f59e0b',
+                            '#16a34a',
+                            '#6b7280'
+                        ],
+                        borderColor: '#ffffff',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    ...baseOptions,
+                    cutout: '60%'
+                },
+                plugins: [emptyPlugin]
+            });
+        }
+    });
+</script>
+{% endblock %}
